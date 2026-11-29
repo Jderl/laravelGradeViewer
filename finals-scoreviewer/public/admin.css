@@ -1,0 +1,128 @@
+:root {
+    color-scheme: light;
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+    color: #152844;
+    background: #eef4fb;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: #14519c; }
+button, input, select { font: inherit; }
+button, summary { cursor: pointer; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(1.65rem, 4vw, 2.3rem); letter-spacing: -.04em; }
+h2 { font-size: 1.15rem; }
+
+:focus-visible {
+    outline: 3px solid #458fdb;
+    outline-offset: 3px;
+}
+
+.container {
+    width: min(72rem, calc(100% - 2rem));
+    margin-inline: auto;
+}
+
+.topbar {
+    background: #102b56;
+    color: #fff;
+    border-bottom: 3px solid #5ca4f4;
+}
+
+.topbar-inner, .topbar nav, .heading, .search, .row-actions, .form-actions, .pagination {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.topbar-inner, .heading, .pagination { justify-content: space-between; }
+.topbar-inner { min-height: 4.1rem; flex-wrap: wrap; padding-block: .65rem; }
+.topbar nav { flex-wrap: wrap; }
+.topbar a, .text-button { color: inherit; }
+.brand { font-weight: 750; text-decoration: none; }
+.brand span { color: #b7d5fb; margin-left: .35rem; font-size: .85rem; }
+
+.text-button {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    text-decoration: underline;
+}
+
+.main { padding-block: 2.7rem; }
+.heading { flex-wrap: wrap; }
+.departments {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .8rem;
+    margin-block: 1.2rem;
+}
+
+.department, .panel {
+    background: #fff;
+    border: 1px solid #cddbeb;
+    border-radius: .8rem;
+}
+
+.department {
+    display: grid;
+    gap: .3rem;
+    padding: .85rem 1rem;
+    color: #152844;
+    text-decoration: none;
+}
+
+.department:hover, .department[aria-current="page"] { border-color: #2c6ab1; }
+.department[aria-current="page"] { background: #e1eeff; }
+.department span, .muted, .help { color: #475a74; }
+.department strong { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.panel { padding: clamp(.9rem, 3vw, 1.5rem); }
+.narrow { max-width: 33rem; margin-inline: auto; }
+.stack { display: grid; gap: 1.15rem; margin-top: 1.25rem; }
+.stack label { display: block; margin-bottom: .35rem; font-weight: 650; }
+
+input, select, .button {
+    min-height: 2.65rem;
+    border: 1px solid #aebfd4;
+    border-radius: .5rem;
+    background: #fff;
+    color: #152844;
+    padding: .55rem .75rem;
+}
+
+.stack input, .stack select { width: 100%; }
+.button { display: inline-flex; align-items: center; justify-content: center; font-weight: 650; text-decoration: none; }
+.button:hover { background: #eef4fb; }
+.primary { color: #fff; background: #1452a0; border-color: #1452a0; }
+.primary:hover { background: #0f407f; }
+.danger { color: #fff; background: #ad2434; border-color: #ad2434; }
+.danger:hover { background: #8a1926; }
+.help { margin-top: .35rem; font-size: .9rem; }
+.search { gap: .45rem; max-width: 100%; }
+.search input { min-width: 0; }
+.table-wrap { overflow-x: auto; margin-top: 1rem; }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+th, td { padding: .78rem .55rem; text-align: left; border-bottom: 1px solid #dce5f0; }
+thead { background: #f3f7fc; color: #475a74; }
+.masked-id { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-actions { gap: .75rem; align-items: start; }
+.row-actions summary { color: #a02332; }
+.delete-form { margin-top: .45rem; font-size: .9rem; }
+.delete-form p { margin-bottom: .35rem; }
+.empty { text-align: center; color: #475a74; }
+.table-footer, .pagination { padding-top: .8rem; }
+.pagination { flex-wrap: wrap; }
+.pagination .button { margin-left: .35rem; }
+
+.notice {
+    padding: .7rem 1rem;
+    margin: 0 auto 1rem;
+    background: #e2f5ea;
+    color: #18482e;
+    border-radius: .5rem;
+}
+
+.notice.error { background: #fdebed; color: #7f1d29; padding-inline-start: 2rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

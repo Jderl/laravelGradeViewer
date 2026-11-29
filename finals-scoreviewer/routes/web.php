@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminScoreController;
 use App\Http\Controllers\AdminSessionController;
+use App\Http\Controllers\AdminStudentAccessController;
 use App\Http\Controllers\ScoreController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,8 @@ Route::prefix('admin')->group(function (): void {
         Route::get('/', [AdminScoreController::class, 'index'])->name('index');
         Route::post('logout', [AdminSessionController::class, 'destroy'])->name('logout');
         Route::post('scores/search', [AdminScoreController::class, 'search'])->name('scores.search');
+        Route::post('scores/access', [AdminStudentAccessController::class, 'issue'])->name('scores.access.issue');
+        Route::post('scores/{score}/access', [AdminStudentAccessController::class, 'rotate'])->name('scores.access.rotate');
         Route::resource('scores', AdminScoreController::class)->except('index', 'show');
     });
 });

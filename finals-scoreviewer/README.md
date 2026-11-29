@@ -91,11 +91,13 @@ The command writes `storage/app/private/scoreviewer-scores.enc`. In Render's **E
 
 Startup creates Laravel's tables in `scoreviewer_app`, imports missing scores with the hosted key, and records the snapshot so restarts skip it. Existing scores in that schema take priority over a later snapshot. Raw tables under `public` remain available as a backup. In Neon's Tables panel, switch the schema selector to `scoreviewer_app` to inspect the results. Keep the encrypted snapshot and `.env.production` private.
 
-The private schema closes Student ID-only lookup. Administrators can still sign in at `/admin`. Create a hosted administrator with the following command after `.env.production` contains the hosted connection and private-schema settings. Use a new email and strong password for deployment.
+The private schema requires a personal access code in addition to the student's class and original Student ID. Create a hosted administrator with the following command after `.env.production` contains the hosted connection and private-schema settings. Use a new email and strong password for deployment.
 
 ```powershell
 & 'C:\xampp\php\php.exe' -d extension=pdo_pgsql artisan admin:create your-email@example.com --env=production
 ```
+
+Sign in at `/admin`, choose a class under **Student access codes**, and click **Download new codes**. The CSV contains codes for scores that do not already have one. Import the Student ID column as text if you open the file with spreadsheet software. Send each code privately to its student and keep the CSV out of source control. If a code is lost, open that student's score in **Edit** and issue a replacement.
 
 See [Render Secret Files](https://render.com/docs/configure-environment-variables#secret-files).
 

@@ -18,7 +18,7 @@ class StudentScore extends Model
 
     protected $fillable = ['department', 'written_score'];
 
-    protected $hidden = ['student_id_ciphertext', 'student_id_hash'];
+    protected $hidden = ['student_id_ciphertext', 'student_id_hash', 'student_access_hash'];
 
     protected function casts(): array
     {
@@ -41,6 +41,10 @@ class StudentScore extends Model
     public function setStudentId(string $studentId): void
     {
         $this->forceFill(StudentId::storage($this->department, $studentId));
+
+        if ($this->isDirty('student_id_hash')) {
+            $this->student_access_hash = null;
+        }
     }
 
     public function studentId(): string

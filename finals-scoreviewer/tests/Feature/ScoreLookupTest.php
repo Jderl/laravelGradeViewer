@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\StudentScore;
+use App\Support\StudentAccessCode;
 use App\Support\StudentId;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -72,13 +73,25 @@ class ScoreLookupTest extends TestCase
             ->assertSessionMissing('_old_input.student_id');
     }
 
-    public function test_private_deployment_closes_public_score_lookup(): void
+    public function test_hosted_lookup_requires_the_correct_personal_code(): void
     {
-        config(['app.public_score_lookup' => false]);
+        config(['app.student_access_code_required' => true]);
+        $code = StudentAccessCode::generate();
+        StudentScore::query()->insert([
+            'department' => 'BSIT1',
+            'written_score' => 48,
+            'student_access_hash' => StudentAccessCode::hash($code),
+        ] + StudentId::storage('BSIT1', '00007'));
 
-        $this->get('/')->assertOk()->assertSee('Public score lookup is closed.')
-            ->assertDontSee('name="student_id"', false);
-        $this->post('/', ['department' => 'BSIT1', 'student_id' => '00001'])->assertForbidden();
+        $details = ['department' => 'BSIT1', 'student_id' => '00007'];
+        $this->get('/')->assertOk()->assertSee('Personal access code');
+        $this->post('/', $details)->assertUnprocessable()->assertDontSee('score-value');
+        $this->post('/', $details + ['access_code' => StudentAccessCode::generate()])
+            ->assertNotFound()->assertDontSee('score-value');
+        $this->post('/', ['department' => 'BSAB1', 'student_id' => '00007', 'access_code' => $code])
+            ->assertNotFound()->assertDontSee('score-value');
+        $this->post('/', $details + ['access_code' => strtolower($code)])
+            ->assertOk()->assertSee('48 <span>/ 50</span>', false)->assertDontSee($code);
     }
 
     public function test_lookups_are_throttled_and_throttled_responses_are_not_cached(): void

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\StudentScore;
+use App\Support\StudentAccessCode;
 use App\Support\StudentId;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -19,14 +20,21 @@ class ScoreController extends Controller
 
     public function lookup(Request $request): Response
     {
-        if (! config('app.public_score_lookup')) {
-            return $this->page(status: 403);
+        $rules = StudentScore::lookupRules();
+        $requiresCode = config('app.student_access_code_required');
+        if ($requiresCode) {
+            $rules['access_code'] = ['required', 'string', StudentAccessCode::PATTERN];
         }
 
-        $validator = Validator::make($request->only('department', 'student_id'), StudentScore::lookupRules());
+        $validator = Validator::make($request->only(array_keys($rules)), $rules);
 
         if ($validator->fails()) {
-            return $this->page(message: 'Select your class and enter a valid Student ID.', status: 422);
+            return $this->page(
+                message: $requiresCode
+                    ? 'Select your class and enter your Student ID and access code.'
+                    : 'Select your class and enter a valid Student ID.',
+                status: 422,
+            );
         }
 
         $input = $validator->validated();
@@ -35,7 +43,7 @@ class ScoreController extends Controller
             $result = StudentScore::query()
                 ->where('department', $input['department'])
                 ->where('student_id_hash', StudentId::fingerprint($input['department'], $input['student_id']))
-                ->first(['department', 'written_score']);
+                ->first(['department', 'written_score', 'student_access_hash']);
         } catch (QueryException) {
             Log::warning('Score lookup could not access the database.');
 
@@ -46,9 +54,15 @@ class ScoreController extends Controller
             );
         }
 
-        if ($result === null) {
+        $validCode = ! $requiresCode || hash_equals(
+            $result?->student_access_hash ?? str_repeat('0', 64),
+            StudentAccessCode::hash($input['access_code']),
+        );
+        if ($result === null || ! $validCode || ($requiresCode && $result->student_access_hash === null)) {
             return $this->page(
-                message: 'No score matched those details. Check your selected class and Student ID.',
+                message: $requiresCode
+                    ? 'No score matched those details. Check your class, Student ID, and access code.'
+                    : 'No score matched those details. Check your selected class and Student ID.',
                 status: 404,
                 department: $input['department'],
             );
@@ -68,7 +82,7 @@ class ScoreController extends Controller
             'score' => $score,
             'message' => $message,
             'department' => $department,
-            'publicLookup' => config('app.public_score_lookup'),
+            'requiresAccessCode' => config('app.student_access_code_required'),
         ], $status);
     }
 }

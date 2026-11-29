@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\StudentScore;
 use App\Models\User;
+use App\Support\StudentAccessCode;
 use App\Support\StudentId;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -18,6 +19,7 @@ class AdminScoresTest extends TestCase
     {
         $this->get('/admin')->assertRedirect('/admin/login');
         $this->post('/admin/scores')->assertRedirect('/admin/login');
+        $this->post('/admin/scores/access')->assertRedirect('/admin/login');
 
         $user = User::factory()->create();
         $this->post('/admin/login', ['email' => $user->email, 'password' => 'password'])
@@ -26,6 +28,7 @@ class AdminScoresTest extends TestCase
 
         $this->actingAs($user)->get('/admin')->assertForbidden();
         $this->post('/admin/scores')->assertForbidden();
+        $this->post('/admin/scores/access')->assertForbidden();
     }
 
     public function test_secure_account_creation_sign_in_and_sign_out(): void
@@ -90,5 +93,36 @@ class AdminScoresTest extends TestCase
         }
         $this->post('/admin/login', $credentials)->assertTooManyRequests();
         $this->post('/', ['department' => 'BSIT1', 'student_id' => '00001'])->assertNotFound();
+    }
+
+    public function test_admin_issues_missing_codes_and_can_rotate_one_without_exposing_the_old_code(): void
+    {
+        config(['app.student_access_code_required' => true]);
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $details = ['department' => 'BSIT1', 'student_id' => '00007'];
+        $this->post('/admin/scores', $details + ['written_score' => 48])->assertRedirect('/admin');
+        $score = StudentScore::query()->sole();
+
+        $download = $this->post('/admin/scores/access', ['department' => 'BSIT1'])
+            ->assertOk()->assertDownload('student-access-BSIT1.csv');
+        $csv = explode("\n", trim($download->streamedContent()));
+        $this->assertSame('department,student_id,access_code', $csv[0]);
+        [$department, $studentId, $accessCode] = str_getcsv($csv[1], escape: '');
+        $this->assertSame(['BSIT1', '00007'], [$department, $studentId]);
+        $this->assertTrue($download->headers->hasCacheControlDirective('no-store'));
+        $this->assertSame(StudentAccessCode::hash($accessCode), $score->fresh()->student_access_hash);
+        $this->post('/admin/scores/access', ['department' => 'BSIT1'])->assertRedirect('/admin?department=BSIT1');
+        $this->post('/', $details + ['access_code' => $accessCode])->assertOk();
+
+        $rotated = $this->post("/admin/scores/{$score->id}/access")->assertDownload('student-access-code.csv');
+        $newRow = explode("\n", trim($rotated->streamedContent()))[1];
+        $replacement = str_getcsv($newRow, escape: '')[2];
+        $this->assertNotSame($accessCode, $replacement);
+        $this->post('/', $details + ['access_code' => $accessCode])->assertNotFound();
+        $this->post('/', $details + ['access_code' => $replacement])->assertOk();
+
+        $this->put("/admin/scores/{$score->id}", ['department' => 'BSIT1', 'student_id' => '00008', 'written_score' => 48])
+            ->assertRedirect('/admin');
+        $this->assertNull($score->fresh()->student_access_hash);
     }
 }

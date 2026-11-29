@@ -20,6 +20,28 @@
         @endforeach
     </nav>
 
+    @if (config('app.student_access_code_required'))
+        <section class="panel" aria-labelledby="access-heading">
+            <div class="heading">
+                <div>
+                    <h2 id="access-heading">Student access codes</h2>
+                    <p class="help">Download new codes by class. Share each code privately with its student.</p>
+                </div>
+                <form class="search" method="post" action="{{ route('admin.scores.access.issue') }}">
+                    @csrf
+                    <label for="access-department" class="visually-hidden">Class for access codes</label>
+                    <select id="access-department" name="department" required>
+                        <option value="">Select a class</option>
+                        @foreach ($classes as $code => $name)
+                            <option value="{{ $code }}" @selected(request()->query('department') === $code)>{{ $name }}</option>
+                        @endforeach
+                    </select>
+                    <button class="button" type="submit">Download new codes</button>
+                </form>
+            </div>
+        </section>
+    @endif
+
     <section class="panel records" aria-labelledby="records-heading">
         <div class="heading">
             <h2 id="records-heading">{{ $searching ? 'Search results' : 'Student scores' }}</h2>

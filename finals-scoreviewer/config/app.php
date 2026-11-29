@@ -56,7 +56,7 @@ return [
 
     'trust_hosting_proxy' => (bool) env('TRUST_HOSTING_PROXY', false),
 
-    'public_score_lookup' => env('DB_SCHEMA', 'public') === 'public',
+    'student_access_code_required' => env('DB_SCHEMA', 'public') !== 'public',
 
     /*
     |--------------------------------------------------------------------------

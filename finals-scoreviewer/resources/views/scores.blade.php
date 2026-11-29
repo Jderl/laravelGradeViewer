@@ -19,9 +19,7 @@
 
     <main class="shell content">
         <h1>Finals ScoreViewer</h1>
-        @if ($publicLookup)
-            <p class="secondary">View your written exam score.</p>
-        @endif
+        <p class="secondary">View your written exam score.</p>
 
         @if ($score !== null)
             <section class="score-panel" aria-labelledby="result-heading">
@@ -30,7 +28,7 @@
                 <p class="score-value">{{ $score->written_score }} <span>/ 50</span></p>
                 <a class="btn btn-outline-primary w-100" href="{{ route('scores.show') }}">Exit</a>
             </section>
-        @elseif ($publicLookup)
+        @else
             <section class="score-panel" aria-label="Score lookup">
                 @if ($message)
                     <p class="alert alert-warning" role="alert">{{ $message }}</p>
@@ -54,12 +52,17 @@
                                aria-describedby="student-id-help" required>
                         <div class="form-text" id="student-id-help">Enter the original ID, including any leading zeros and hyphens.</div>
                     </div>
+                    @if ($requiresAccessCode)
+                        <div class="mb-4">
+                            <label class="form-label" for="access_code">Personal access code</label>
+                            <input class="form-control" type="password" id="access_code" name="access_code"
+                                   maxlength="27" autocomplete="off" spellcheck="false"
+                                   aria-describedby="access-code-help" required>
+                            <div class="form-text" id="access-code-help">Use the code your administrator gave you.</div>
+                        </div>
+                    @endif
                     <button class="btn btn-primary w-100" type="submit">View my score</button>
                 </form>
-            </section>
-        @else
-            <section class="score-panel" aria-label="Score lookup">
-                <p class="secondary">Public score lookup is closed. Contact your administrator for your score.</p>
             </section>
         @endif
     </main>

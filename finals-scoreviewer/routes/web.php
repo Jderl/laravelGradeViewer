@@ -8,6 +8,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [ScoreController::class, 'show'])->name('scores.show');
 Route::post('/', [ScoreController::class, 'lookup'])->middleware('throttle:8,1')->name('scores.lookup');
 
+if (config('scores.file_only')) {
+    return;
+}
+
 Route::prefix('admin')->group(function (): void {
     Route::middleware('guest')->group(function (): void {
         Route::get('login', [AdminSessionController::class, 'create'])->name('login');

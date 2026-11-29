@@ -71,15 +71,15 @@ Student ID-only lookup is suitable for synthetic demonstrations. Use authenticat
 
 ### Deploy a demo to Render
 
-In Render, choose **New → Blueprint**, connect this GitHub repository, and select `main`. The repository's `render.yaml` defines the free Docker Web Service and requests `APP_KEY` and `DB_URL` during setup.
+In Render, choose **New → Blueprint**, connect this GitHub repository, and select `main`. The repository's `render.yaml` defines the free Docker Web Service with `SCOREVIEWER_FILE_ONLY=true` and requests `APP_KEY` during setup.
 
 For an existing Web Service, set the branch to `main`, the root directory to `finals-scoreviewer`, the Dockerfile path to `./Dockerfile`, the Docker build context to `.`, and the health check path to `/up`. Clear the Docker command to use the image's startup command. If the build log mentions `scoreviewer.conf`, update the Dockerfile path in the dashboard and save before redeploying. That file configures Apache inside the image.
 
-For a new demo database, use a fresh Laravel key and paste the actual Neon PostgreSQL connection string into `DB_URL`. Existing service settings also need `APP_ENV=production`, `APP_DEBUG=false`, `DB_CONNECTION=pgsql`, `SESSION_SECURE_COOKIE=true`, and `LOG_CHANNEL=stderr`. The container uses Render's assigned HTTPS URL when `APP_URL` is blank or still contains the example URL, then runs Laravel migrations before serving requests.
+On an existing service, set `SCOREVIEWER_FILE_ONLY=true`, `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, and `LOG_CHANNEL=stderr`. File-only mode uses the encrypted score snapshot and file-backed sessions and rate limiting. Leave `APP_URL` blank to use Render's assigned HTTPS URL.
 
 See the [Render Laravel guide](https://render.com/docs/deploy-php-laravel-docker) and [root directory settings](https://render.com/docs/monorepo-support).
 
-#### Import all departments on startup
+#### Publish the read-only score snapshot
 
 With the normal XAMPP `.env` active and the same `APP_KEY` in `.env.production` as in Render, run this from the app folder:
 
@@ -87,15 +87,9 @@ With the normal XAMPP `.env` active and the same `APP_KEY` in `.env.production` 
 php artisan scores:export-deployment
 ```
 
-The command writes `storage/app/private/scoreviewer-scores.enc`. In Render's **Environment → Secret Files**, create a file named `scoreviewer-scores.enc` and paste the entire encrypted file. In **Environment Variables**, set `DB_SCHEMA=scoreviewer_app` and `DB_PGSQL_DISABLE_PREPARES=true` and use the direct Neon connection string for `DB_URL`. The Blueprint provides the first two settings for new services. Deploy the latest `main`.
+The command writes `storage/app/private/scoreviewer-scores.enc`. In Render's **Environment → Secret Files**, create a file named `scoreviewer-scores.enc` and paste the entire encrypted file. The app validates the snapshot on startup and requires unique student numbers across classes.
 
-Startup creates Laravel's tables in `scoreviewer_app`, imports missing scores with the hosted key, and records the snapshot so restarts skip it. Existing scores in that schema take priority over a later snapshot. Raw tables under `public` remain available as a backup. In Neon's Tables panel, switch the schema selector to `scoreviewer_app` to inspect the results. Keep the encrypted snapshot and `.env.production` private.
-
-Localhost and Render both look up scores using the selected class and original Student ID. Administrators sign in at `/admin`. Create a hosted administrator with the following command after `.env.production` contains the hosted connection and private-schema settings. Use a new email and strong password for deployment.
-
-```powershell
-& 'C:\xampp\php\php.exe' -d extension=pdo_pgsql artisan admin:create your-email@example.com --env=production
-```
+Students enter their original student number, including any leading zeros or hyphens, and see a single matching score. Use the local XAMPP administrator to edit scores, then re-export the snapshot, replace the Render secret file, and redeploy. Keep the encrypted snapshot and `.env.production` private.
 
 See [Render Secret Files](https://render.com/docs/configure-environment-variables#secret-files).
 

@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\StudentScore;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Validator;
+use RuntimeException;
+
+final class ScoreSnapshot
+{
+    public static function path(): string
+    {
+        return storage_path('app/private/scoreviewer-scores.enc');
+    }
+
+    public static function read(string $path): array
+    {
+        $contents = is_readable($path) ? file_get_contents($path, length: 1_000_001) : false;
+        if ($contents === false || strlen($contents) > 1_000_000) {
+            throw new RuntimeException('The encrypted score snapshot is missing or too large.');
+        }
+
+        $rows = json_decode(Crypt::decryptString(trim($contents)), true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($rows) || ! array_is_list($rows) || $rows === []) {
+            throw new RuntimeException('The score snapshot must contain a list of scores.');
+        }
+
+        $rules = StudentScore::scoreRules();
+        $validated = [];
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                throw new RuntimeException('The score snapshot contains an invalid row.');
+            }
+            $row = Validator::make($row, $rules)->validate();
+            $id = StudentId::normalize($row['student_id']);
+            $identity = $row['department'].':'.$id;
+            if (isset($validated[$identity])) {
+                throw new RuntimeException('The score snapshot contains a duplicate score.');
+            }
+            $validated[$identity] = [
+                'department' => $row['department'],
+                'student_id' => $id,
+                'written_score' => (int) $row['written_score'],
+            ];
+        }
+        ksort($validated);
+
+        return array_values($validated);
+    }
+
+    public static function byStudentNumber(string $path): array
+    {
+        $scores = [];
+        foreach (self::read($path) as $row) {
+            $id = $row['student_id'];
+            if (isset($scores[$id])) {
+                throw new RuntimeException('Student numbers must be unique across classes in file-only mode.');
+            }
+            $scores[$id] = [
+                'department' => $row['department'],
+                'written_score' => $row['written_score'],
+            ];
+        }
+
+        return $scores;
+    }
+}

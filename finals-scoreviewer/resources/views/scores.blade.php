@@ -36,6 +36,7 @@
 
                 <form method="post" action="{{ route('scores.lookup') }}" autocomplete="off">
                     @csrf
+                    @unless ($fileOnly)
                     <div class="mb-3">
                         <label class="form-label" for="department">Class</label>
                         <select class="form-select" id="department" name="department" required>
@@ -45,8 +46,9 @@
                             @endforeach
                         </select>
                     </div>
+                    @endunless
                     <div class="mb-4">
-                        <label class="form-label" for="student_id">Student ID</label>
+                        <label class="form-label" for="student_id">{{ $fileOnly ? 'Student number' : 'Student ID' }}</label>
                         <input class="form-control" type="password" id="student_id" name="student_id"
                                placeholder="0000-1234" maxlength="40" spellcheck="false" autocomplete="off"
                                aria-describedby="student-id-help" required>

@@ -39,14 +39,4 @@
             </div>
         </form>
     </section>
-    @if ($score->exists && config('app.student_access_code_required'))
-        <section class="panel narrow" aria-labelledby="access-heading">
-            <h2 id="access-heading">Personal access code</h2>
-            <p class="help">{{ $score->student_access_hash ? 'Issuing a replacement invalidates the current code.' : 'This score has no access code yet.' }}</p>
-            <form class="stack" method="post" action="{{ route('admin.scores.access.rotate', $score) }}">
-                @csrf
-                <button class="button" type="submit">{{ $score->student_access_hash ? 'Replace and download code' : 'Issue and download code' }}</button>
-            </form>
-        </section>
-    @endif
 @endsection

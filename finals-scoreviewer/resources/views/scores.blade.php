@@ -52,15 +52,6 @@
                                aria-describedby="student-id-help" required>
                         <div class="form-text" id="student-id-help">Enter the original ID, including any leading zeros and hyphens.</div>
                     </div>
-                    @if ($requiresAccessCode)
-                        <div class="mb-4">
-                            <label class="form-label" for="access_code">Personal access code</label>
-                            <input class="form-control" type="password" id="access_code" name="access_code"
-                                   maxlength="27" autocomplete="off" spellcheck="false"
-                                   aria-describedby="access-code-help" required>
-                            <div class="form-text" id="access-code-help">Use the code your administrator gave you.</div>
-                        </div>
-                    @endif
                     <button class="btn btn-primary w-100" type="submit">View my score</button>
                 </form>
             </section>

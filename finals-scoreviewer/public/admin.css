@@ -79,7 +79,6 @@ h2 { font-size: 1.15rem; }
 .department span, .muted, .help { color: #475a74; }
 .department strong { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
 .panel { padding: clamp(.9rem, 3vw, 1.5rem); }
-.panel + .panel { margin-top: 1rem; }
 .narrow { max-width: 33rem; margin-inline: auto; }
 .stack { display: grid; gap: 1.15rem; margin-top: 1.25rem; }
 .stack label { display: block; margin-bottom: .35rem; font-weight: 650; }

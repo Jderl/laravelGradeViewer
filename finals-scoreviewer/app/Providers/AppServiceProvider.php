@@ -34,8 +34,13 @@ class AppServiceProvider extends ServiceProvider
             TrustProxies::at('*');
             TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         }
+        if (app()->environment('production')) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
 
-        Gate::define('manage-scores', fn (User $user): bool => $user->is_admin === true);
-        RateLimiter::for('admin-login', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+
+        Gate::define('manage-scores', fn(User $user): bool => $user->is_admin === true);
+        RateLimiter::for('admin-login', fn(Request $request) => Limit::perMinute(5)->by($request->ip()));
     }
 }

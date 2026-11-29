@@ -19,7 +19,9 @@
 
     <main class="shell content">
         <h1>Finals ScoreViewer</h1>
-        <p class="secondary">View your written exam score.</p>
+        @if ($publicLookup)
+            <p class="secondary">View your written exam score.</p>
+        @endif
 
         @if ($score !== null)
             <section class="score-panel" aria-labelledby="result-heading">
@@ -28,7 +30,7 @@
                 <p class="score-value">{{ $score->written_score }} <span>/ 50</span></p>
                 <a class="btn btn-outline-primary w-100" href="{{ route('scores.show') }}">Exit</a>
             </section>
-        @else
+        @elseif ($publicLookup)
             <section class="score-panel" aria-label="Score lookup">
                 @if ($message)
                     <p class="alert alert-warning" role="alert">{{ $message }}</p>
@@ -54,6 +56,10 @@
                     </div>
                     <button class="btn btn-primary w-100" type="submit">View my score</button>
                 </form>
+            </section>
+        @else
+            <section class="score-panel" aria-label="Score lookup">
+                <p class="secondary">Public score lookup is closed. Contact your administrator for your score.</p>
             </section>
         @endif
     </main>

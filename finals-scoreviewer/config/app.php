@@ -56,6 +56,8 @@ return [
 
     'trust_hosting_proxy' => (bool) env('TRUST_HOSTING_PROXY', false),
 
+    'public_score_lookup' => env('DB_SCHEMA', 'public') === 'public',
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

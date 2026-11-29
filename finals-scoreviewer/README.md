@@ -79,6 +79,26 @@ For a new demo database, use a fresh Laravel key and paste the actual Neon Postg
 
 See the [Render Laravel guide](https://render.com/docs/deploy-php-laravel-docker) and [root directory settings](https://render.com/docs/monorepo-support).
 
+#### Import all departments on startup
+
+With the normal XAMPP `.env` active and the same `APP_KEY` in `.env.production` as in Render, run this from the app folder:
+
+```powershell
+php artisan scores:export-deployment
+```
+
+The command writes `storage/app/private/scoreviewer-scores.enc`. In Render's **Environment → Secret Files**, create a file named `scoreviewer-scores.enc` and paste the entire encrypted file. In **Environment Variables**, set `DB_SCHEMA=scoreviewer_app` and `DB_PGSQL_DISABLE_PREPARES=true` and use the direct Neon connection string for `DB_URL`. The Blueprint provides the first two settings for new services. Deploy the latest `main`.
+
+Startup creates Laravel's tables in `scoreviewer_app`, imports missing scores with the hosted key, and records the snapshot so restarts skip it. Existing scores in that schema take priority over a later snapshot. Raw tables under `public` remain available as a backup. In Neon's Tables panel, switch the schema selector to `scoreviewer_app` to inspect the results. Keep the encrypted snapshot and `.env.production` private.
+
+The private schema closes Student ID-only lookup. Administrators can still sign in at `/admin`. Create a hosted administrator with the following command after `.env.production` contains the hosted connection and private-schema settings. Use a new email and strong password for deployment.
+
+```powershell
+& 'C:\xampp\php\php.exe' -d extension=pdo_pgsql artisan admin:create your-email@example.com --env=production
+```
+
+See [Render Secret Files](https://render.com/docs/configure-environment-variables#secret-files).
+
 ### Deploy a demo to Alwaysdata Free
 
 Use an Alwaysdata Free account for a noncommercial demo. Select PHP 8.3 under **Environment → PHP**, and confirm `php -v` over SSH. Under **Databases → MySQL**, create a dedicated database and give its user permissions on that database. Use the database host and names shown in the control panel.

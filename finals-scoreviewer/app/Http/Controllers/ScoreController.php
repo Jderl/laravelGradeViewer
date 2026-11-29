@@ -19,6 +19,10 @@ class ScoreController extends Controller
 
     public function lookup(Request $request): Response
     {
+        if (! config('app.public_score_lookup')) {
+            return $this->page(status: 403);
+        }
+
         $validator = Validator::make($request->only('department', 'student_id'), StudentScore::lookupRules());
 
         if ($validator->fails()) {
@@ -64,6 +68,7 @@ class ScoreController extends Controller
             'score' => $score,
             'message' => $message,
             'department' => $department,
+            'publicLookup' => config('app.public_score_lookup'),
         ], $status);
     }
 }

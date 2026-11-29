@@ -72,6 +72,15 @@ class ScoreLookupTest extends TestCase
             ->assertSessionMissing('_old_input.student_id');
     }
 
+    public function test_private_deployment_closes_public_score_lookup(): void
+    {
+        config(['app.public_score_lookup' => false]);
+
+        $this->get('/')->assertOk()->assertSee('Public score lookup is closed.')
+            ->assertDontSee('name="student_id"', false);
+        $this->post('/', ['department' => 'BSIT1', 'student_id' => '00001'])->assertForbidden();
+    }
+
     public function test_lookups_are_throttled_and_throttled_responses_are_not_cached(): void
     {
         for ($attempt = 0; $attempt < 8; $attempt++) {

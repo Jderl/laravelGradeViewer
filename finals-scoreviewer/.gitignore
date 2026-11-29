@@ -19,6 +19,7 @@
 /storage/*.key
 /storage/pail
 /vendor
+scoreviewer-scores.enc
 *.csv
 !/database/sample-scores.csv
 *.sql

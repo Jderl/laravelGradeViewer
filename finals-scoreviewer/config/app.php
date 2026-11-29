@@ -54,6 +54,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'trust_hosting_proxy' => (bool) env('TRUST_HOSTING_PROXY', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

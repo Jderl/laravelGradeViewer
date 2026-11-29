@@ -68,3 +68,58 @@ Student IDs are encrypted at rest. Exact lookup uses a keyed hash scoped to the 
 ## Data and hosting
 
 Student ID-only lookup is suitable for synthetic demonstrations. Use authenticated, authorized access before publishing real grades. Keep environment files, database dumps, and real CSV files outside source control and the web document root. The included CSV uses synthetic data.
+
+### Deploy a demo to Render
+
+Create a Docker Web Service from the `studentScoreViewer` branch. Set the root directory to `finals-scoreviewer`, the Dockerfile path to `./Dockerfile`, the Docker build context to `.`, and the health check path to `/up`. Leave the Docker command empty to use the image's startup command.
+
+Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` to the public HTTPS URL, `APP_KEY` to a fresh Laravel key, `DB_CONNECTION=pgsql`, and `DB_URL` to the hosted PostgreSQL connection string. Keep `SESSION_SECURE_COOKIE=true` and `LOG_CHANNEL=stderr`. The container runs Laravel migrations before serving requests. It starts with an empty database, which you can use for a synthetic demo.
+
+See the [Render Laravel guide](https://render.com/docs/deploy-php-laravel-docker) and [root directory settings](https://render.com/docs/monorepo-support).
+
+### Deploy a demo to Alwaysdata Free
+
+Use an Alwaysdata Free account for a noncommercial demo. Select PHP 8.3 under **Environment → PHP**, and confirm `php -v` over SSH. Under **Databases → MySQL**, create a dedicated database and give its user permissions on that database. Use the database host and names shown in the control panel.
+
+Upload the source archive over SFTP to your account home directory. In this example it is named `scoreviewer-alwaysdata.zip`. Extract it into a fresh directory outside the site's existing document root.
+
+```sh
+mkdir "$HOME/scoreviewer"
+unzip "$HOME/scoreviewer-alwaysdata.zip" -d "$HOME/scoreviewer"
+cd "$HOME/scoreviewer/finals-scoreviewer"
+composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+composer check-platform-reqs --no-dev
+umask 077
+cp -n .env.example .env
+chmod 600 .env
+```
+
+Edit `.env` over SSH and use the assigned HTTPS address and the database credentials from the control panel.
+
+```dotenv
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://YOUR_ACCOUNT.alwaysdata.net
+TRUST_HOSTING_PROXY=true
+DB_CONNECTION=mysql
+DB_HOST=mysql-YOUR_ACCOUNT.alwaysdata.net
+DB_PORT=3306
+DB_DATABASE=YOUR_DATABASE
+DB_USERNAME=YOUR_DATABASE_USER
+DB_PASSWORD="YOUR_DATABASE_PASSWORD"
+SESSION_SECURE_COOKIE=true
+```
+
+For this new demo database, generate an application key once and load the bundled synthetic records. Keep that key for future releases.
+
+```sh
+php artisan key:generate --force
+php artisan migrate --force
+php artisan scores:import database/sample-scores.csv
+php artisan admin:create your-email@example.com
+php artisan optimize
+```
+
+Under **Web → Sites**, choose a PHP site at your assigned `alwaysdata.net` address. Use `/home/YOUR_ACCOUNT/scoreviewer/finals-scoreviewer/public` as the document root and enable HTTP-to-HTTPS redirection. Verify that HTTPS serves `/up`, `/` looks up the synthetic `00001` record under **BSIT 1**, and `/admin` prompts for the demo administrator's sign-in. Use a fresh password for the hosted administrator.
+
+The proxy option accepts the URL scheme and client IP headers that Alwaysdata sets at its edge. Enable it only when the application's web server receives traffic exclusively through a proxy that strips client-supplied copies of those headers. See [Alwaysdata PHP hosting](https://help.alwaysdata.com/en/docs/web-hosting/languages/php/configuration/), [MariaDB settings](https://help.alwaysdata.com/en/docs/web-hosting/databases/mariadb/), and [the HTTP stack](https://help.alwaysdata.com/en/docs/web-hosting/sites/http-stack/).

@@ -48,7 +48,8 @@
                     <div class="mb-4">
                         <label class="form-label" for="student_id">Student ID</label>
                         <input class="form-control" type="password" id="student_id" name="student_id"
-                               maxlength="40" spellcheck="false" autocomplete="off" aria-describedby="student-id-help" required>
+                               placeholder="0000-1234" maxlength="40" spellcheck="false" autocomplete="off"
+                               aria-describedby="student-id-help" required>
                         <div class="form-text" id="student-id-help">Enter the original ID, including any leading zeros and hyphens.</div>
                     </div>
                     <button class="btn btn-primary w-100" type="submit">View my score</button>

@@ -1,18 +1,20 @@
 #!/bin/sh
 set -eu
 
-: "${APP_KEY:?Set APP_KEY in Render environment variables}"
+: "${APP_KEY:?Set APP_KEY in the hosting service variables}"
 
 case "${APP_URL:-}" in
     ''|https://YOUR-SERVICE.onrender.com)
         if [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
             export APP_URL="$RENDER_EXTERNAL_URL"
+        elif [ -n "${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
+            export APP_URL="https://$RAILWAY_PUBLIC_DOMAIN"
         fi
         ;;
 esac
 
 score_snapshot=/etc/secrets/scoreviewer-scores.enc
-if [ -z "${DB_URL:-}" ]; then
+if [ "${DB_CONNECTION:-}" != "mysql" ] && [ -z "${DB_URL:-}" ]; then
     export SCOREVIEWER_FILE_ONLY=true
 fi
 
@@ -29,6 +31,19 @@ case "${SCOREVIEWER_FILE_ONLY:-false}" in
         exec apache2-foreground
         ;;
 esac
+
+if [ "${DB_CONNECTION:-}" = "mysql" ]; then
+    : "${DB_HOST:?Set DB_HOST to the MySQL-compatible database hostname}"
+    : "${DB_DATABASE:?Set DB_DATABASE to the database name}"
+    : "${DB_USERNAME:?Set DB_USERNAME to the database user}"
+    if [ -n "${DB_URL:-}" ]; then
+        echo "Remove DB_URL when using the MySQL connection fields." >&2
+        exit 1
+    fi
+
+    su -s /bin/sh -c 'php artisan migrate --force --no-interaction' www-data
+    exec apache2-foreground
+fi
 
 if [ "${DB_CONNECTION:-}" != "pgsql" ]; then
     echo "Set DB_CONNECTION=pgsql for the hosted PostgreSQL database." >&2

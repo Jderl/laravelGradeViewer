@@ -73,11 +73,47 @@ Student IDs are encrypted at rest. Exact lookup uses a keyed hash scoped to the 
 
 Student ID-only lookup is suitable for synthetic demonstrations. Use authenticated, authorized access before publishing real grades. Keep environment files, database dumps, and real CSV files outside source control and the web document root. The included CSV uses synthetic data.
 
+### Deploy to Railway with TiDB Cloud
+
+1. In TiDB Cloud, open **Connect** for your instance and copy the public hostname, port, and complete database username. TiDB Cloud Starter typically uses port `4000` and a username with an instance prefix. Create the `finals_scoreviewer` database in TiDB and use an account with permission to run migrations on it.
+2. In Railway, create a service from this GitHub repository on `main`. Set the service **Root Directory** to `/` and the healthcheck path to `/up`. The repository-root Dockerfile builds the app from `finals-scoreviewer/`. Clear any custom start command so the container can run migrations and start Apache.
+3. In **Variables → RAW Editor**, add these settings. Replace the placeholders with your own values. Keep credentials in Railway's variables and your ignored local `.env.production`.
+
+```dotenv
+APP_NAME="Finals ScoreViewer"
+APP_ENV=production
+APP_DEBUG=false
+APP_KEY=<Laravel application key>
+TRUST_HOSTING_PROXY=true
+SESSION_DRIVER=database
+SESSION_SECURE_COOKIE=true
+CACHE_STORE=database
+QUEUE_CONNECTION=sync
+LOG_CHANNEL=stderr
+SCOREVIEWER_FILE_ONLY=false
+DB_CONNECTION=mysql
+DB_HOST=<TiDB public hostname>
+DB_PORT=4000
+DB_DATABASE=finals_scoreviewer
+DB_USERNAME=<TiDB username including the prefix>
+DB_PASSWORD=<TiDB password>
+MYSQL_ATTR_SSL_CA=/etc/ssl/certs/ca-certificates.crt
+```
+
+For a fresh database, generate an application key locally with `php artisan key:generate --show`. If you are moving encrypted score records, retain the application key that was used to encrypt them. Remove any leftover Neon `DB_URL` variable. The Docker image includes the CA bundle used to verify the TiDB server certificate.
+
+4. Deploy the service, then generate a public domain under **Settings → Networking**. Leave `APP_URL` unset so the app can use the Railway domain, and redeploy if you created the domain after the first deployment. The default container port is `10000`.
+5. Open `/up` to check the deployment and `/admin/login` to check the admin page. Startup creates the tables in TiDB. To create the first administrator, open a Railway service shell with `railway ssh` and run `php artisan admin:create your-email@example.com`. To try the app with synthetic data, run `php artisan scores:import database/sample-scores.csv` in that shell.
+
+See the [TiDB Cloud TLS guide](https://docs.pingcap.com/tidbcloud/secure-connections-to-serverless-clusters/) and [Railway deployment guide for monorepos](https://docs.railway.com/deployments/monorepo).
+
+If the build log mentions Railpack, verify that the deployment uses a commit with the repository-root `Dockerfile`. Clear any custom Dockerfile path pointing into `finals-scoreviewer/`, then redeploy. The build log should say `Using detected Dockerfile!`.
+
 ### Deploy a demo to Render
 
 In Render, choose **New → Blueprint**, connect this GitHub repository, and select `main`. The repository's `render.yaml` defines the free Docker Web Service with `SCOREVIEWER_FILE_ONLY=true` and requests `APP_KEY` during setup.
 
-For an existing Web Service, set the branch to `main`, the root directory to `finals-scoreviewer`, the Dockerfile path to `./Dockerfile`, the Docker build context to `.`, and the health check path to `/up`. Clear the Docker command to use the image's startup command. If the build log mentions `scoreviewer.conf`, update the Dockerfile path in the dashboard and save before redeploying. That file configures Apache inside the image.
+For an existing Web Service, set the branch to `main`, clear the root directory to use the repository root, and set the Dockerfile path to `./Dockerfile`, the Docker build context to `.`, and the health check path to `/up`. Clear the Docker command to use the image's startup command.
 
 On an existing service, set `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, and `LOG_CHANNEL=stderr`. When `DB_URL` is blank, the container automatically uses the encrypted CSV with file-backed sessions and rate limiting. Set `SCOREVIEWER_FILE_ONLY=true` to use the CSV even if a database URL is present. For PostgreSQL mode, set `SCOREVIEWER_FILE_ONLY=false`, `DB_CONNECTION=pgsql`, and a working `DB_URL`. Leave `APP_URL` blank to use Render's assigned HTTPS URL.
 

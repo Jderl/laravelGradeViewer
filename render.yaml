@@ -4,7 +4,6 @@ services:
     runtime: docker
     plan: free
     branch: main
-    rootDir: finals-scoreviewer
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /up

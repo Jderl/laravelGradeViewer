@@ -4,12 +4,17 @@ use Illuminate\Support\Str;
 use Pdo\Mysql;
 
 $mysqlSslCa = env('MYSQL_ATTR_SSL_CA');
+$mysqlSslCaPath = env('MYSQL_ATTR_SSL_CAPATH');
 
 if (PHP_OS_FAMILY === 'Windows' && $mysqlSslCa === '/etc/ssl/certs/ca-certificates.crt') {
     $windowsCa = ini_get('openssl.cafile') ?: ini_get('curl.cainfo');
     if ($windowsCa && is_readable($windowsCa)) {
         $mysqlSslCa = $windowsCa;
     }
+}
+
+if (PHP_OS_FAMILY === 'Windows' && $mysqlSslCaPath === '/etc/ssl/certs' && $mysqlSslCa && is_readable($mysqlSslCa)) {
+    $mysqlSslCaPath = null;
 }
 
 return [
@@ -68,11 +73,11 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') && $mysqlSslCa ? [
+            'options' => extension_loaded('pdo_mysql') && ($mysqlSslCa || $mysqlSslCaPath) ? array_filter([
                 (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => $mysqlSslCa,
                 (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_VERIFY_SERVER_CERT : PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT) => true,
-                PDO::MYSQL_ATTR_SSL_CAPATH => env('MYSQL_ATTR_SSL_CAPATH'),
-            ] : [],
+                (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CAPATH : PDO::MYSQL_ATTR_SSL_CAPATH) => $mysqlSslCaPath,
+            ]) : [],
         ],
 
         'mariadb' => [

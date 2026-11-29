@@ -16,5 +16,13 @@ case "${DB_URL:-}" in
         ;;
 esac
 
+case "${APP_URL:-}" in
+    ''|https://YOUR-SERVICE.onrender.com)
+        if [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+            export APP_URL="$RENDER_EXTERNAL_URL"
+        fi
+        ;;
+esac
+
 su -s /bin/sh -c 'php artisan migrate --force --no-interaction' www-data
 exec apache2-foreground

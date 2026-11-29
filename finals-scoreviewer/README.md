@@ -71,9 +71,11 @@ Student ID-only lookup is suitable for synthetic demonstrations. Use authenticat
 
 ### Deploy a demo to Render
 
-Create a Docker Web Service from the `studentScoreViewer` branch. Set the root directory to `finals-scoreviewer`, the Dockerfile path to `./Dockerfile`, the Docker build context to `.`, and the health check path to `/up`. Leave the Docker command empty to use the image's startup command.
+In Render, choose **New → Blueprint**, connect this GitHub repository, and select `main`. The repository's `render.yaml` defines the free Docker Web Service and requests `APP_KEY` and `DB_URL` during setup.
 
-Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` to the public HTTPS URL, `APP_KEY` to a fresh Laravel key, `DB_CONNECTION=pgsql`, and `DB_URL` to the hosted PostgreSQL connection string. Keep `SESSION_SECURE_COOKIE=true` and `LOG_CHANNEL=stderr`. The container runs Laravel migrations before serving requests. It starts with an empty database, which you can use for a synthetic demo.
+For an existing Web Service, set the branch to `main`, the root directory to `finals-scoreviewer`, the Dockerfile path to `./Dockerfile`, the Docker build context to `.`, and the health check path to `/up`. Clear the Docker command to use the image's startup command. If the build log mentions `scoreviewer.conf`, update the Dockerfile path in the dashboard and save before redeploying. That file configures Apache inside the image.
+
+For a new demo database, use a fresh Laravel key and paste the actual Neon PostgreSQL connection string into `DB_URL`. Existing service settings also need `APP_ENV=production`, `APP_DEBUG=false`, `DB_CONNECTION=pgsql`, `SESSION_SECURE_COOKIE=true`, and `LOG_CHANNEL=stderr`. The container uses Render's assigned HTTPS URL when `APP_URL` is blank or still contains the example URL, then runs Laravel migrations before serving requests.
 
 See the [Render Laravel guide](https://render.com/docs/deploy-php-laravel-docker) and [root directory settings](https://render.com/docs/monorepo-support).
 

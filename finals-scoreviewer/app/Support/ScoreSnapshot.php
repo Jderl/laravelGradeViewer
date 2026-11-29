@@ -9,6 +9,8 @@ use RuntimeException;
 
 final class ScoreSnapshot
 {
+    private const CSV_COLUMNS = ['department', 'student_id', 'written_score'];
+
     public static function path(): string
     {
         return storage_path('app/private/scoreviewer-scores.enc');
@@ -21,7 +23,10 @@ final class ScoreSnapshot
             throw new RuntimeException('The encrypted score snapshot is missing or too large.');
         }
 
-        $rows = json_decode(Crypt::decryptString(trim($contents)), true, flags: JSON_THROW_ON_ERROR);
+        $data = Crypt::decryptString(trim($contents));
+        $rows = str_starts_with(ltrim($data), '[')
+            ? json_decode($data, true, flags: JSON_THROW_ON_ERROR)
+            : self::readCsv($data);
         if (! is_array($rows) || ! array_is_list($rows) || $rows === []) {
             throw new RuntimeException('The score snapshot must contain a list of scores.');
         }
@@ -47,6 +52,60 @@ final class ScoreSnapshot
         ksort($validated);
 
         return array_values($validated);
+    }
+
+    public static function encodeCsv(array $rows): string
+    {
+        $stream = self::openCsvStream();
+        try {
+            fputcsv($stream, self::CSV_COLUMNS, escape: '');
+            foreach ($rows as $row) {
+                fputcsv($stream, [$row['department'], $row['student_id'], $row['written_score']], escape: '');
+            }
+            rewind($stream);
+            $csv = stream_get_contents($stream);
+            if ($csv === false) {
+                throw new RuntimeException('Could not generate the score CSV.');
+            }
+
+            return $csv;
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    private static function readCsv(string $csv): array
+    {
+        $stream = self::openCsvStream();
+        try {
+            fwrite($stream, $csv);
+            rewind($stream);
+            if (fgetcsv($stream, escape: '') !== self::CSV_COLUMNS) {
+                throw new RuntimeException('The score CSV header is invalid.');
+            }
+
+            $rows = [];
+            while (($fields = fgetcsv($stream, escape: '')) !== false) {
+                if (count($fields) !== count(self::CSV_COLUMNS)) {
+                    throw new RuntimeException('The score CSV contains an invalid row.');
+                }
+                $rows[] = array_combine(self::CSV_COLUMNS, $fields);
+            }
+
+            return $rows;
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    private static function openCsvStream()
+    {
+        $stream = fopen('php://memory', 'r+');
+        if ($stream === false) {
+            throw new RuntimeException('Could not open the score CSV stream.');
+        }
+
+        return $stream;
     }
 
     public static function byStudentNumber(string $path): array

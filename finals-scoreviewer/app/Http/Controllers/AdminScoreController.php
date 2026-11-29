@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\StudentScore;
-use App\Support\StudentId;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -31,11 +30,7 @@ class AdminScoreController extends Controller
     public function search(Request $request): View
     {
         $input = $request->validate(['student_id' => StudentScore::lookupRules()['student_id']]);
-        $hashes = array_map(
-            fn (string $department) => StudentId::fingerprint($department, $input['student_id']),
-            array_keys(StudentScore::DEPARTMENTS),
-        );
-        $scores = StudentScore::query()->whereIn('student_id_hash', $hashes)->orderBy('department')->get();
+        $scores = StudentScore::query()->forStudentId($input['student_id'])->orderBy('department')->get();
 
         return view('admin.index', $this->dashboardData() + ['scores' => $scores, 'searching' => true]);
     }

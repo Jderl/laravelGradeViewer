@@ -33,7 +33,7 @@ class ScoreLookupTest extends TestCase
             ['department' => $department, 'written_score' => 19] + StudentId::storage($department, '00008'),
         ]);
 
-        $response = $this->post('/', ['department' => $department, 'student_id' => '00007']);
+        $response = $this->post('/', ['student_id' => '00007']);
 
         $response->assertOk()
             ->assertSee($label)
@@ -49,33 +49,42 @@ class ScoreLookupTest extends TestCase
             ->assertDontSee('score-value');
     }
 
-    public function test_wrong_class_unknown_id_and_missing_leading_zeros_use_the_same_error(): void
+    public function test_unknown_id_and_missing_leading_zeros_use_the_same_error(): void
     {
         StudentScore::query()->insert([
             'department' => 'BSIT1', 'written_score' => 50,
         ] + StudentId::storage('BSIT1', '00007'));
 
-        foreach ([['BSAB1', '00007'], ['BSIT1', '99999'], ['BSIT1', '7']] as [$department, $id]) {
-            $this->post('/', ['department' => $department, 'student_id' => $id])
+        foreach (['99999', '7'] as $id) {
+            $this->post('/', ['student_id' => $id])
                 ->assertNotFound()
-                ->assertSee('No score matched those details.')
-                ->assertSee('value="'.$department.'" selected', false)
+                ->assertSee('No score matched that Student ID.')
                 ->assertDontSee('score-value');
         }
     }
 
+    public function test_duplicate_ids_across_classes_do_not_reveal_a_score(): void
+    {
+        StudentScore::query()->insert([
+            ['department' => 'BSIT1', 'written_score' => 50] + StudentId::storage('BSIT1', '00007'),
+            ['department' => 'BSAB1', 'written_score' => 19] + StudentId::storage('BSAB1', '00007'),
+        ]);
+
+        $this->post('/', ['student_id' => '00007'])->assertNotFound()->assertDontSee('score-value');
+    }
+
     public function test_invalid_input_is_rejected_without_flashing_the_id(): void
     {
-        $this->post('/', ['department' => 'unknown', 'student_id' => 'invalid@id'])
+        $this->post('/', ['student_id' => 'invalid@id'])
             ->assertUnprocessable()
             ->assertDontSee('invalid@id')
             ->assertSessionMissing('_old_input.student_id');
     }
 
-    public function test_lookup_form_asks_only_for_class_and_student_id(): void
+    public function test_lookup_form_asks_only_for_student_id(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('name="department"', false)
+            ->assertDontSee('name="department"', false)
             ->assertSee('name="student_id"', false)
             ->assertDontSee('name="access_code"', false);
     }
@@ -83,10 +92,10 @@ class ScoreLookupTest extends TestCase
     public function test_lookups_are_throttled_and_throttled_responses_are_not_cached(): void
     {
         for ($attempt = 0; $attempt < 8; $attempt++) {
-            $this->post('/', ['department' => 'BSIT1', 'student_id' => '99999'])->assertNotFound();
+            $this->post('/', ['student_id' => '99999'])->assertNotFound();
         }
 
-        $response = $this->post('/', ['department' => 'BSIT1', 'student_id' => '99999']);
+        $response = $this->post('/', ['student_id' => '99999']);
         $response->assertTooManyRequests();
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
     }

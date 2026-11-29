@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\StudentScore;
+use App\Support\ScoreSnapshot;
 use Dotenv\Dotenv;
 use Illuminate\Console\Command;
 use Illuminate\Encryption\Encrypter;
@@ -10,9 +11,9 @@ use Throwable;
 
 class ExportDeploymentScores extends Command
 {
-    protected $signature = 'scores:export-deployment';
+    protected $signature = 'scores:export-deployment {--csv : Also save a private plaintext CSV locally}';
 
-    protected $description = 'Export local scores to an encrypted Render secret file';
+    protected $description = 'Export local scores as an encrypted CSV for Render';
 
     public function handle(): int
     {
@@ -37,13 +38,21 @@ class ExportDeploymentScores extends Command
                     'written_score' => $score->written_score,
                 ];
             }
-            $snapshot = $encrypter->encryptString(json_encode($rows, JSON_THROW_ON_ERROR));
+            $csv = ScoreSnapshot::encodeCsv($rows);
+            $snapshot = $encrypter->encryptString($csv);
             if ($rows === [] || strlen($snapshot) > 1_000_000) {
                 throw new \RuntimeException;
             }
-            $path = storage_path('app/private/scoreviewer-scores.enc');
-            if (file_put_contents($path, $snapshot, LOCK_EX) !== strlen($snapshot)) {
+            if (file_put_contents(ScoreSnapshot::path(), $snapshot, LOCK_EX) !== strlen($snapshot)) {
                 throw new \RuntimeException;
+            }
+
+            if ($this->option('csv')) {
+                $path = storage_path('app/private/scoreviewer-scores.csv');
+                if (file_put_contents($path, $csv, LOCK_EX) !== strlen($csv)) {
+                    throw new \RuntimeException;
+                }
+                $this->info('Saved a private CSV to storage/app/private/scoreviewer-scores.csv.');
             }
         } catch (Throwable) {
             $this->error('Could not export the scores. Check the local database and Render application key.');

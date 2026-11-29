@@ -1,6 +1,6 @@
 # Finals ScoreViewer
 
-Laravel 12 and PHP 8.2.4 for LSPU's AY 2026–2027 first semester written exam. Students select their class and enter a masked ID to view one score out of 50.
+Laravel 12 and PHP 8.2.4 for LSPU's AY 2026–2027 first semester written exam. Students enter their original ID to view one score out of 50.
 
 ## Run locally with XAMPP PHP
 
@@ -84,10 +84,12 @@ See the [Render Laravel guide](https://render.com/docs/deploy-php-laravel-docker
 With the normal XAMPP `.env` active and the same `APP_KEY` in `.env.production` as in Render, run this from the app folder:
 
 ```powershell
-php artisan scores:export-deployment
+php artisan scores:export-deployment --csv
 ```
 
-The command writes `storage/app/private/scoreviewer-scores.enc`. In Render's **Environment → Secret Files**, create a file named `scoreviewer-scores.enc` and paste the entire encrypted file. The app validates the snapshot on startup and requires unique student numbers across classes.
+The command exports every score from the local XAMPP database and writes the encrypted CSV to `storage/app/private/scoreviewer-scores.enc`. The optional `--csv` also saves a readable copy at `storage/app/private/scoreviewer-scores.csv`. The columns are `department`, `student_id`, and `written_score`. Treat student IDs as text when opening the CSV in a spreadsheet so leading zeros are preserved.
+
+In Render's **Environment → Secret Files**, create or replace `scoreviewer-scores.enc` with the contents of the encrypted file. Keep the readable CSV local. The app validates the snapshot on startup and requires unique student numbers across classes.
 
 Students enter their original student number, including any leading zeros or hyphens, and see a single matching score. Use the local XAMPP administrator to edit scores, then re-export the snapshot, replace the Render secret file, and redeploy. Keep the encrypted snapshot and `.env.production` private.
 

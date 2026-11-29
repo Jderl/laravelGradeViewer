@@ -75,8 +75,9 @@ class AdminScoresTest extends TestCase
         $this->put("/admin/scores/{$score->id}", ['department' => 'BSIT1', 'written_score' => 35])
             ->assertRedirect('/admin');
 
-        $this->post('/', ['department' => 'BSITWMAD', 'student_id' => '00023-ab'])->assertNotFound();
-        $this->post('/', ['department' => 'BSIT1', 'student_id' => '00023-AB'])->assertOk()
+        $this->assertDatabaseMissing('student_scores', ['id' => $score->id, 'department' => 'BSITWMAD']);
+        $this->post('/', ['student_id' => '00023-ab'])->assertOk()
+            ->assertSee('BSIT 1')
             ->assertSee('35 <span>/ 50</span>', false);
         $this->delete("/admin/scores/{$score->id}")->assertRedirect('/admin');
         $this->assertDatabaseEmpty('student_scores');

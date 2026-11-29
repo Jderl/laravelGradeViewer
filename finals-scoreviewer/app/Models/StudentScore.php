@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\StudentId;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\Rule;
@@ -36,6 +37,16 @@ class StudentScore extends Model
     public static function scoreRules(): array
     {
         return self::lookupRules() + ['written_score' => ['required', 'integer', 'between:0,50']];
+    }
+
+    public function scopeForStudentId(Builder $query, string $studentId): Builder
+    {
+        $hashes = array_map(
+            fn (string $department) => StudentId::fingerprint($department, $studentId),
+            array_keys(self::DEPARTMENTS),
+        );
+
+        return $query->whereIn('student_id_hash', $hashes);
     }
 
     public function setStudentId(string $studentId): void

@@ -75,7 +75,7 @@ In Render, choose **New → Blueprint**, connect this GitHub repository, and sel
 
 For an existing Web Service, set the branch to `main`, the root directory to `finals-scoreviewer`, the Dockerfile path to `./Dockerfile`, the Docker build context to `.`, and the health check path to `/up`. Clear the Docker command to use the image's startup command. If the build log mentions `scoreviewer.conf`, update the Dockerfile path in the dashboard and save before redeploying. That file configures Apache inside the image.
 
-On an existing service, set `SCOREVIEWER_FILE_ONLY=true`, `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, and `LOG_CHANNEL=stderr`. File-only mode uses the encrypted score snapshot and file-backed sessions and rate limiting. Leave `APP_URL` blank to use Render's assigned HTTPS URL.
+On an existing service, set `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, and `LOG_CHANNEL=stderr`. When `DB_URL` is blank, the container automatically uses the encrypted CSV with file-backed sessions and rate limiting. Set `SCOREVIEWER_FILE_ONLY=true` to use the CSV even if a database URL is present. For PostgreSQL mode, set `SCOREVIEWER_FILE_ONLY=false`, `DB_CONNECTION=pgsql`, and a working `DB_URL`. Leave `APP_URL` blank to use Render's assigned HTTPS URL.
 
 See the [Render Laravel guide](https://render.com/docs/deploy-php-laravel-docker) and [root directory settings](https://render.com/docs/monorepo-support).
 

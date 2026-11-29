@@ -12,10 +12,14 @@ case "${APP_URL:-}" in
 esac
 
 score_snapshot=/etc/secrets/scoreviewer-scores.enc
+if [ -z "${DB_URL:-}" ]; then
+    export SCOREVIEWER_FILE_ONLY=true
+fi
+
 case "${SCOREVIEWER_FILE_ONLY:-false}" in
     true|'(true)'|TRUE|'(TRUE)')
         if [ ! -s "$score_snapshot" ]; then
-            echo "Add scoreviewer-scores.enc under Environment → Secret Files." >&2
+            echo "CSV mode requires scoreviewer-scores.enc under Environment > Secret Files." >&2
             exit 1
         fi
 

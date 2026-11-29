@@ -22,13 +22,17 @@ Open http://127.0.0.1:8000. Keep MySQL running in XAMPP. This checkout is config
 
 ## Set up a fresh checkout
 
-Select XAMPP PHP as above, then run the following from the app folder to start with SQLite. Create the local environment and generate a key once per checkout.
+Select XAMPP PHP as above. Start MySQL in XAMPP and create the `finals_scoreviewer` database in phpMyAdmin. From the app folder, install dependencies and create your local environment file.
 
 ```powershell
 composer install
 Copy-Item .env.example .env
+```
+
+Update `DB_USERNAME` and `DB_PASSWORD` in `.env` if your local MySQL credentials differ from the defaults. Then generate the app key and set up the database.
+
+```powershell
 php artisan key:generate
-New-Item -ItemType File database/database.sqlite
 php artisan migrate
 php artisan scores:import database/sample-scores.csv
 php artisan test

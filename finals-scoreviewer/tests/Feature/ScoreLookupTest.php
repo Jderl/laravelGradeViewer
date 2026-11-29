@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\StudentScore;
 use App\Support\StudentId;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -91,12 +92,43 @@ class ScoreLookupTest extends TestCase
 
     public function test_lookups_are_throttled_and_throttled_responses_are_not_cached(): void
     {
+        $this->withCookie(config('session.cookie'), Str::random(40));
+
         for ($attempt = 0; $attempt < 8; $attempt++) {
             $this->post('/', ['student_id' => '99999'])->assertNotFound();
         }
 
         $response = $this->post('/', ['student_id' => '99999']);
-        $response->assertTooManyRequests();
+        $response->assertTooManyRequests()
+            ->assertHeader('Retry-After')
+            ->assertSee('Too many score lookups. Wait a minute and try again.')
+            ->assertSee('name="student_id"', false);
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+    }
+
+    public function test_students_on_the_same_ip_get_separate_lookup_budgets(): void
+    {
+        StudentScore::query()->insert([
+            'department' => 'BSIT1', 'written_score' => 50,
+        ] + StudentId::storage('BSIT1', '00007'));
+
+        for ($student = 0; $student < 61; $student++) {
+            $this->withCookie(config('session.cookie'), Str::random(40))
+                ->post('/', ['student_id' => '00007'])
+                ->assertOk();
+        }
+    }
+
+    public function test_failed_guesses_are_throttled_across_sessions_on_the_same_ip(): void
+    {
+        for ($attempt = 0; $attempt < 60; $attempt++) {
+            $this->withCookie(config('session.cookie'), Str::random(40))
+                ->post('/', ['student_id' => '99999'])
+                ->assertNotFound();
+        }
+
+        $this->withCookie(config('session.cookie'), Str::random(40))
+            ->post('/', ['student_id' => '99999'])
+            ->assertTooManyRequests();
     }
 }
